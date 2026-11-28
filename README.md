@@ -1,133 +1,57 @@
-# Evidence-grounded TRIZ-RAG for Precision Livestock Farming
+# TRIZ-RAG for precision livestock farming
 
-This repository contains the compact offline prototype, frozen benchmark statements, worked examples, and archived experimental results associated with the manuscript on hybrid article-patent retrieval and TRIZ-oriented solution generation for precision livestock farming (PLF).
+Code companion to **From Technical Trade-offs to Design Concepts in Precision Livestock Farming: Evidence-Grounded TRIZ-RAG with Scientific Literature and Patents**.
 
-The repository is designed for **auditability first**: retrieved identifiers, exact evidence spans, deterministic TRIZ traces, prompt conditions, model/runtime metadata and result workbooks are kept separate so that retrieval, reasoning and generation can be inspected independently.
+This update combines the original prototype source from the 4 October 2026 package (v1.0.0) with the post-review E0–E5 scripts. It retains the original algorithm rather than replacing it with a statistical-analysis-only repository. It is a proposed repository update, not a published release.
 
-![RAG architecture](docs/figures/Figure_1_RAG_architecture.png)
+## Repository map
 
-## What is in the repository
+- `src/local_triz/`: ingestion, TF-IDF/SVD-384/RRF retrieval, bounded TRIZ scaffold, card and trace generation, CLI.
+- `configs/`, `tests/`: original configuration and core test. The prototype uses a lexical/latent SVD channel, not a neural embedding model. The TRIZ scaffold is heuristic, not validated expert TRIZ.
+- `data/benchmarks/`: 26 author-curated problem statements.
+- `scripts/`: historical S1–S4 generation runner, analysis and figure scripts.
+- `revision_e0_e5/`: numerical replay of E0/E1/E2/E3/E5, E1 generation and recovery runners, E3 retrieval, archived reference audit scripts. E4 is an engineering dossier and proposed test protocol; there is no completed physical test to reproduce. E5 compares archived rankings, not a newly reindexed expanded corpus.
 
-- **26 frozen PLF problem statements** (`TC-01` to `TC-26`).
-- **Mixed PLF source tables** of publications and patents.
-- **Deterministic two-channel retrieval**: TF-IDF lexical retrieval + TF-IDF/TruncatedSVD-384 latent retrieval + Reciprocal Rank Fusion.
-- **Auditable evidence packets** with source IDs, titles and stored evidence spans.
-- **Deterministic TRIZ scaffold** for IFR, contradiction analysis, Su-Field, compact ARIZ and technical-system evolution traces.
-- **S1/S2 controlled GPT experiment** with 780 archived solution texts.
-- **S3/S4 controlled Qwen experiment** with 780 archived local-model concepts and CPU runtime metadata.
-- **Six local-model compatibility workbooks** for Qwen, Phi, Llama, Gemma and Mistral configurations.
-- **Worked TC-14 example** showing a retrieval failure mode and the limits of downstream TRIZ prompting.
-- **Machine-readable result summaries** and scripts to regenerate them.
+## Install and test the historical prototype
 
-## Repository layout
+From the repository root, using Python 3.11 or later in a compatible environment:
 
-```text
-.
-├── configs/                    # prototype configuration
-├── data/
-│   ├── raw/                    # publication and patent source tables
-│   ├── benchmarks/             # 26 frozen TC statements
-│   └── processed/              # archived normalized prototype data
-├── docs/
-│   ├── figures/                # architecture/results figures
-│   ├── REPOSITORY_MAP.md
-│   ├── REPRODUCIBILITY.md
-│   └── RESULTS.md
-├── examples/
-│   └── TC-14/                  # end-to-end worked example
-├── outputs/
-│   ├── cards/                  # deterministic solution cards
-│   ├── traces/                 # TRIZ/retrieval execution traces
-│   └── tables/                 # archived retrieval outputs
-├── results/
-│   ├── generation/             # S1/S2 and S3/S4 result packages
-│   ├── retrieval/              # evidence packet + dev-only metric workbook
-│   ├── local_models/           # six CPU-only local-model workbooks
-│   └── summary/                # compact CSV summaries
-├── scripts/
-│   ├── analysis/               # regenerate summaries and figures
-│   └── experiments/s3_s4/      # exact-top-10 Qwen runner
-├── src/local_triz/             # compact prototype implementation
-└── tests/                      # core tests
+```sh
+python -m pip install -r requirements-lock.txt
+python -m pip install -e .
+python -m pip install pytest
+python -m pytest -q
+local-triz --help
 ```
 
-See [`docs/REPOSITORY_MAP.md`](docs/REPOSITORY_MAP.md) for a file-by-file guide.
+The original CLI uses the repository-relative paths. Obtain the two original raw tables as described in `data/README.md` and then run:
 
-## Retrieval configuration used in the archived prototype
-
-The executed retriever is deliberately simple and inspectable:
-
-1. title repeated ×3, followed by abstract and keyword/classification text;
-2. lowercase Unicode word/hyphen tokenization;
-3. word unigrams and bigrams;
-4. sublinear TF + smoothed IDF + L2 normalization;
-5. lexical TF-IDF cosine ranking;
-6. TruncatedSVD projection to 384 dimensions (`random_state=42`) + cosine ranking;
-7. top-50 from each channel;
-8. Reciprocal Rank Fusion with `k=60`;
-9. top-10 archived evidence records per TC;
-10. deterministic 500-character evidence span.
-
-The SVD channel is **not** a pretrained multilingual embedding model. A future confirmatory version may add 384-dimensional multilingual sentence embeddings + hnswlib as a separate ablation.
-
-## Controlled generation systems
-
-| System | Model | Evidence | Explicit TRIZ structure |
-|---|---|---|---|
-| S1 | GPT-5.6 Sol | No local packet | Prompted solution slots |
-| S2 | GPT-5.6 Sol | Same archived top-10 | Prompted solution slots |
-| S3 | Qwen2.5-3B-Instruct Q4_K_M | Same archived top-10 | No explicit TRIZ scaffold |
-| S4 | Qwen2.5-3B-Instruct Q4_K_M | Same archived top-10 | IFR, Contradiction, Su-Field, ARIZ, Evolution |
-
-S1/S2 contain 26 TC × 3 replicate labels × 5 outputs per system. S3/S4 use the same design. For S1/S2, the interface did not expose a controllable random seed; replicate labels 1-3 should not be interpreted as guaranteed API seeds.
-
-## Results snapshot
-
-The completed S3/S4 CPU experiment contains 78 valid runs per system and 390 concepts per system. The archived workbooks yield:
-
-- S3 runtime: approximately **46.38 s/run**;
-- S4 runtime: approximately **46.87 s/run**;
-- unique exact mechanism strings per TC: **12.19 ± 2.76** (S3) vs **13.96 ± 1.48** (S4);
-- unique cited sources per run: **4.47 ± 1.03** (S3) vs **4.04 ± 1.26** (S4).
-
-These are execution/diversity/provenance metrics. They do **not** establish superior engineering quality. See [`docs/RESULTS.md`](docs/RESULTS.md) and the CSV files under `results/summary/`.
-
-## Worked example: TC-14
-
-The folder [`examples/TC-14`](examples/TC-14/) contains:
-
-- the camera-lens contamination contradiction;
-- the exact top-10 evidence packet;
-- one matched S1-S4 replicate;
-- deterministic card and trace.
-
-TC-14 is useful because the retrieved packet contains many computer-vision/farm-monitoring sources but few direct lens-cleaning mechanisms. It demonstrates a core limitation: correct citation provenance is not equivalent to problem relevance, and TRIZ prompting cannot reliably recover a missing mechanism if retrieval does not surface it.
-
-## Quick start
-
-Core prototype:
-
-```bash
-python -m pip install -e .
+```sh
 local-triz build
 local-triz solve --problem-id TC-14 --top-k 10
 local-triz validate-citations outputs/cards/TC-14.json
 ```
 
-Analysis utilities:
+The historical `validate-citations` command checks that evidence identifiers and quotes are nonempty; it does not verify their semantic support or external validity. Original configuration files are preserved for reference; the actual prototype parameters are defined in source.
 
-```bash
-python -m pip install -r requirements-analysis.txt
-python scripts/analysis/summarize_results.py
-python scripts/analysis/make_figures.py
+## Historical experiments
+
+`scripts/experiments/s3_s4/run_qwen_s3_s4_exact_top10.py --help` lists parameters for an actual local model execution. Supply the exact archived S2 JSON evidence packet, original benchmark JSONL, GGUF weights and compatible llama.cpp executable; these are not bundled here. `scripts/analysis/summarize_results.py` requires the original v1.0.0 data/results/supplementary layout (including the archived workbooks, S1/S2 raw output CSV and relevance summary files); restore these locally from the original archive without committing them. The script computes historical summaries, not the final revised manuscript numbers. `scripts/analysis/make_figures.py` uses those summaries. See `docs/HISTORICAL_INPUTS.md`.
+
+## Revised analyses E0–E5
+
+Obtain `Supplementary_Data_E0_E5.zip` separately from the journal materials or authors; extract it to `supplementary_data/` (the directory containing its manifest and experiment folders).
+
+```sh
+python -m pip install -r revision_e0_e5/requirements.txt
+python revision_e0_e5/recompute_revision.py --data-root supplementary_data --out reproduced_results
+python revision_e0_e5/retrieval/e3_retrieval.py --data-root supplementary_data --out reproduced_e3
 ```
 
-Local S3/S4 reproduction requires a llama.cpp-compatible executable and a locally available `Qwen2.5-3B-Instruct Q4_K_M` GGUF. See [`docs/S3_S4_preflight_and_protocol.md`](docs/S3_S4_preflight_and_protocol.md).
+See `revision_e0_e5/README.md` for E1 generation and recovery, exact inputs, archived-reference scripts, and limitations. Original model outputs are not replaced by new runs; assessment records and their provenance remain separate data. A numerical replay does not independently verify the evaluation procedure.
 
-## Evidence policy
+## Data, license and citation
 
-A stored identifier and exact quote establish provenance only. They do not by themselves establish semantic relevance or causal support. Engineering combinations are treated as inference unless the supplied evidence directly states the mechanism being claimed.
+The journal supplementary archive contains experimental data and documentation; code is maintained here. Raw bibliographic and patent records, source excerpts, evaluator files, coordinator keys, manuscript versions, and model weights are deliberately omitted from this code update. Obtain the required inputs separately and check third-party rights. No repository-wide reuse license has been approved; see `LICENSE.md`. Update the release metadata and citation after author approval and actual publication.
 
-## Citation and release metadata
-
-`CITATION.cff.template` is provided as a template. Complete the final author list, repository DOI, release date and article DOI before publication. Repository-wide licensing is intentionally left pending in `LICENSE_PENDING.md` until code and data reuse terms are selected by the authors.
+Repository: https://github.com/ruchaya/TRIZ-RAG
